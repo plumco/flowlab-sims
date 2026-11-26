@@ -78,6 +78,8 @@ class AppDrawer extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 children: [
+                  // Featured Card: FLOW TESTING LAB (On top of DRAINAGE & STACK HYDRAULICS section)
+                  _buildFlowTestingLabCard(context, isDark),
                   _categorySection(
                     title: 'Drainage & Stack Hydraulics',
                     category: SimulatorCategory.drainage,
@@ -134,12 +136,147 @@ class AppDrawer extends StatelessWidget {
     );
   }
 
+  Widget _buildFlowTestingLabCard(BuildContext context, bool isDark) {
+    final bool isSelected = provider.currentSimulator.id == 'flow-testing-lab';
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isSelected
+              ? [const Color(0xFF0284C7), const Color(0xFF0369A1)]
+              : (isDark
+                  ? [const Color(0xFF1E293B), const Color(0xFF0F172A)]
+                  : [const Color(0xFFE0F2FE), const Color(0xFFBAE6FD)]),
+        ),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: isSelected ? const Color(0xFF38BDF8) : const Color(0xFF0284C7).withValues(alpha: 0.6),
+          width: 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0284C7).withValues(alpha: 0.20),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () {
+            provider.selectSimulator('flow-testing-lab');
+            Navigator.pop(context);
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        color: isSelected ? Colors.white24 : const Color(0xFF0284C7),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(Icons.biotech_rounded, color: Colors.white, size: 20),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                'FLOW TESTING LAB',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12,
+                                  letterSpacing: 0.6,
+                                  color: isSelected ? Colors.white : (isDark ? Colors.white : const Color(0xFF0369A1)),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                decoration: BoxDecoration(
+                                  color: isSelected ? Colors.white30 : const Color(0xFF10B981).withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  '5 TESTS',
+                                  style: TextStyle(
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.bold,
+                                    color: isSelected ? Colors.white : const Color(0xFF10B981),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Material + Flow + Pressure Testing Lab - 5 Tests Inside',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w600,
+                              color: isSelected ? Colors.white70 : (isDark ? Colors.white70 : const Color(0xFF334155)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 13,
+                      color: isSelected ? Colors.white : const Color(0xFF0284C7),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'PP | PVC | HDPE • BS EN 1451-1 • IS 4985',
+                        style: TextStyle(color: Colors.white70, fontSize: 8.5, fontWeight: FontWeight.bold),
+                      ),
+                      Text(
+                        'OPEN 3D LAB →',
+                        style: TextStyle(color: Color(0xFF38BDF8), fontSize: 8.5, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _categorySection({
     required String title,
     required SimulatorCategory category,
     required BuildContext context,
   }) {
-    final List<SimulatorMeta> list = SimulatorRegistry.getByCategory(category);
+    final List<SimulatorMeta> list = SimulatorRegistry.getByCategory(category)
+        .where((s) => s.id != 'flow-testing-lab')
+        .toList();
     final bool isDark = provider.isDarkMode;
 
     return Padding(

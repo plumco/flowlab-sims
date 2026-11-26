@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Huliot UltraSilent Interactive Test Lab — 3D Plumbing Playground</title>
+  <link rel="stylesheet" href="css/ultrasilent-lab.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+  <!-- 3D WebGL Canvas Container -->
+  <div id="viewport3D"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="top-bar">
+    <div class="brand-section">
+      <a href="../../index.html" class="back-btn">
+        <span>←</span>
+        <span>Browse All</span>
+      </a>
+      <div class="app-title">HULIOT ULTRASILENT INTERACTIVE TEST LAB</div>
+      <span class="badge-tag">3D PLAYGROUND</span>
+    </div>
+
+    <!-- Mode Selector Tabs -->
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-mode="free_build">🛠 Free Build</button>
+      <button class="mode-tab" data-mode="challenge_1bhk">⏱ 1BHK Challenge</button>
+      <button class="mode-tab" data-mode="exam_highrise">🎓 High-Rise Exam</button>
+    </div>
+  </header>
+
+  <!-- Left Parts Shelf -->
+  <aside class="parts-shelf">
+    <div class="shelf-header">
+      <span>PARTS LIBRARY</span>
+      <span style="font-size: 10px; color: var(--accent-cyan);">CATALOGUE 2019</span>
+    </div>
+    
+    <!-- DN Selector -->
+    <div class="dn-selector" id="dnSelector">
+      <!-- Populated via app-playground.js -->
+    </div>
+
+    <!-- Shelf Items Grid -->
+    <div class="shelf-items" id="shelfItems">
+      <!-- Dynamic fitting cards -->
+    </div>
+  </aside>
+
+  <!-- Right Physics & Testing Controls -->
+  <aside class="physics-panel">
+    <div class="panel-title">
+      <span>WATER & PHYSICS</span>
+      <span style="font-size: 10px; color: var(--accent-green);">REAL-TIME</span>
+    </div>
+
+    <!-- Water Flow Control -->
+    <div class="control-row">
+      <div class="control-label">
+        <span>Water Source Flow:</span>
+      </div>
+      <select id="flowRateSelect" style="background:#1a2333; color:#fff; border:1px solid #29384e; padding:6px; border-radius:6px; font-size:12px;">
+        <option value="0.5">Bucket Flow (0.5 L/s)</option>
+        <option value="1.0" selected>Tap Flow (1.0 L/s)</option>
+        <option value="2.0">Overhead Tank / WC (2.0 L/s)</option>
+        <option value="4.0">Peak Storm / Surge (4.0 L/s)</option>
+      </select>
+    </div>
+
+    <button id="toggleWaterBtn" class="action-btn">
+      🌊 Run Water Flow
+    </button>
+
+    <!-- Hot Water 95°C Expansion -->
+    <button id="hotWaterBtn" class="action-btn" style="background: linear-gradient(135deg, #ff9100, #ff6d00);">
+      🔥 Hot Water (95°C Expansion)
+    </button>
+
+    <!-- Sound Meter Live Display -->
+    <div class="meter-box">
+      <div class="control-label">
+        <span>Acoustic Noise (Fraunhofer):</span>
+        <span style="color:var(--accent-green);">Target &lt;15dB</span>
+      </div>
+      <div class="meter-val" id="soundMeterVal" style="color:var(--accent-green);">0.0 dB(A)</div>
+    </div>
+
+    <!-- Pressure Test 6 BAR -->
+    <div class="panel-title" style="margin-top:6px;">
+      <span>6 BAR PRESSURE TEST</span>
+      <span style="font-size: 10px; color: var(--accent-cyan);">EN 1451</span>
+    </div>
+
+    <div class="meter-box">
+      <div class="control-label">
+        <span>Internal Hydrostatic Pressure:</span>
+      </div>
+      <div class="meter-val" id="pressureVal" style="color:#0088ff;">0.0 BAR</div>
+    </div>
+
+    <button id="pressureTestBtn" class="action-btn success">
+      🔒 Pump to 6 BAR (30s Test)
+    </button>
+
+    <!-- Assembly Actions -->
+    <div style="display:flex; gap:6px; margin-top:6px;">
+      <button id="exportBOMBtn" class="action-btn" style="flex:1; background:#29384e;">
+        📄 Export BOM
+      </button>
+      <button id="clearBtn" class="action-btn danger" style="flex:1;">
+        🗑 Clear
+      </button>
+    </div>
+  </aside>
+
+  <!-- Interactive Toast Notification -->
+  <div id="toastAlert" class="toast-alert"></div>
+
+  <!-- Modular Scripts -->
+  <script src="js/huliot-catalogue-data.js"></script>
+  <script src="js/three-fitting-factory.js"></script>
+  <script src="js/sound-voice-system.js"></script>
+  <script src="js/app-playground.js"></script>
+</body>
+</html>

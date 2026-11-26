@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Huliot UltraSilent Interactive Test Lab — 3D Plumbing Workbench</title>
+  <link rel="stylesheet" href="css/ultrasilent-lab.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <!-- Three.js CDN & Controls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+</head>
+<body>
+
+  <!-- 3D WebGL Canvas Container -->
+  <div id="viewport3D"></div>
+
+  <!-- RoverKit Floating Status Pill (Top-Left of 3D Canvas) -->
+  <div class="workbench-floating-pill" id="workbenchPill">
+    <div class="pill-dot"></div>
+    <span class="pill-label" id="pillLabel">WORKBENCH — Step 1 · Mount Base Stack</span>
+  </div>
+
+  <!-- RoverKit Floating 3D Navigation Controls (Top-Right of 3D Canvas) -->
+  <div class="canvas-controls-floating">
+    <button class="icon-tool-btn" id="btnExplodedView" title="Exploded View (Separates All Fittings & Seals) [HotKey: E]">
+      <span>💥</span>
+      <span class="btn-text">Exploded (E)</span>
+    </button>
+    <button class="icon-tool-btn" id="btnPlayAnimation" title="Replay Assembly Animation">
+      <span>▶</span>
+      <span class="btn-text">Animate</span>
+    </button>
+    <button class="icon-tool-btn" id="btnZoomIn" title="Zoom In (+)">
+      <span>🔍+</span>
+    </button>
+    <button class="icon-tool-btn" id="btnZoomOut" title="Zoom Out (-)">
+      <span>🔍−</span>
+    </button>
+    <button class="icon-tool-btn" id="btnResetView" title="Focus Workbench Target">
+      <span>🎯</span>
+    </button>
+    <div class="tool-divider"></div>
+    <button class="icon-tool-btn active" id="btnModeTranslate" title="Move Fitting (Drag Arrows)">
+      <span>✋</span>
+      <span class="btn-text">Move</span>
+    </button>
+    <button class="icon-tool-btn" id="btnModeRotate" title="Rotate Fitting (360° Rings)">
+      <span>🔄</span>
+      <span class="btn-text">360°</span>
+    </button>
+    <button class="icon-tool-btn" id="btnMakeHorizontal" title="Set Horizontal (Drainage Fall)">
+      <span>↔</span>
+      <span class="btn-text">Hori</span>
+    </button>
+    <button class="icon-tool-btn" id="btnMakeVertical" title="Set Vertical (Stack)">
+      <span>↕</span>
+      <span class="btn-text">Vert</span>
+    </button>
+    <button class="icon-tool-btn snap" id="btnSnapClosest" title="Push-Fit Snap (10mm Expansion Pull-Back)">
+      <span>⚡</span>
+      <span class="btn-text">Push-Fit</span>
+    </button>
+    <button class="icon-tool-btn danger" id="btnDeleteSelected" title="Remove Selected Fitting">
+      <span>🗑</span>
+    </button>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="top-bar">
+    <div class="brand-section">
+      <a href="../../index.html" class="back-btn">
+        <span>←</span>
+        <span>Browse All</span>
+      </a>
+      <div class="brand-titles">
+        <div class="app-title">HULIOT ULTRASILENT® WORKBENCH LAB</div>
+        <div class="app-subtitle">EN 1451-1 • EN 12056 • FRAUNHOFER TEST STATION</div>
+      </div>
+      <span class="badge-tag">WORKBENCH 3D</span>
+    </div>
+
+    <!-- Mode Selector Tabs -->
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-mode="guided_assembly">🚀 Guided Assembly</button>
+      <button class="mode-tab" data-mode="free_build">🛠 Free Workbench</button>
+      <button class="mode-tab" data-mode="test_arena">🧪 Test Arena</button>
+    </div>
+  </header>
+
+  <!-- Left Parts Shelf (Collapsible / Dynamic) -->
+  <aside class="parts-shelf" id="partsShelf">
+    <div class="shelf-header">
+      <span>PARTS LIBRARY</span>
+      <span style="font-size: 10px; color: var(--accent-cyan);">CATALOGUE 2019</span>
+    </div>
+    
+    <!-- DN Selector -->
+    <div class="dn-selector" id="dnSelector">
+      <!-- Populated via app-playground.js -->
+    </div>
+
+    <!-- Shelf Items Grid -->
+    <div class="shelf-items" id="shelfItems">
+      <!-- Dynamic fitting cards -->
+    </div>
+  </aside>
+
+  <!-- RoverKit Step Carousel / Timeline (Bottom of Screen) -->
+  <div class="step-carousel-bar" id="stepCarouselBar">
+    <button class="carousel-arrow-btn" id="btnPrevStep" title="Previous Step">‹</button>
+    <div class="carousel-track" id="carouselTrack">
+      <!-- Dynamic step cards populated by app-playground.js -->
+    </div>
+    <button class="carousel-arrow-btn" id="btnNextStep" title="Next Step">›</button>
+  </div>
+
+  <!-- Right Assembly & Physics Panel (RoverKit Style) -->
+  <aside class="physics-panel" id="stepDetailPanel">
+    <!-- Step Header -->
+    <div class="step-panel-header">
+      <div class="step-supertitle" id="stepSuperTitle">01 BUILD · STEP 1 OF 6</div>
+      <div class="step-maintitle" id="stepMainTitle">BASE STACK PIPE</div>
+      <div class="step-tagline" id="stepTagline">USEM 110 × 500mm Single Socket Pipe</div>
+    </div>
+
+    <!-- Technical Engineering Summary -->
+    <div class="step-tech-box" id="stepTechBox">
+      Mount the base soil stack pipe into the workbench vise fixture. Verify the socket bell faces upward with the blue patented EPDM lip seal seated.
+    </div>
+
+    <!-- "YOU'LL NEED" BOM Section -->
+    <div class="bom-section">
+      <div class="section-label">YOU'LL NEED:</div>
+      <div class="bom-chips-row" id="bomChipsRow">
+        <!-- Dynamic BOM chips -->
+      </div>
+    </div>
+
+    <!-- "DO THIS" Checklist Section -->
+    <div class="checklist-section">
+      <div class="section-label">DO THIS:</div>
+      <div class="checklist-items" id="checklistItems">
+        <!-- Dynamic checklist items -->
+      </div>
+    </div>
+
+    <!-- Primary Workbench Action Button -->
+    <button id="btnPrimaryAssembly" class="action-btn-primary">
+      ⚡ Install Part (10mm Push-Fit)
+    </button>
+
+    <!-- Testing & Water Flow Controls (Collapsible in Test Mode) -->
+    <div class="testing-section" id="testingSection">
+      <div class="panel-title" style="margin-top:12px;">
+        <span>WATER & FRAUNHOFER ACOUSTICS</span>
+        <span style="font-size: 10px; color: var(--accent-green);">LIVE</span>
+      </div>
+
+      <div class="control-row">
+        <div class="control-label">Flow Rate:</div>
+        <select id="flowRateSelect" class="lab-select">
+          <option value="0.5">Bucket Flow (0.5 L/s)</option>
+          <option value="1.0" selected>Tap Flow (1.0 L/s)</option>
+          <option value="2.0">WC Flush (2.0 L/s)</option>
+          <option value="4.0">Peak Surge (4.0 L/s)</option>
+        </select>
+      </div>
+
+      <div style="display:flex; gap:6px;">
+        <button id="toggleWaterBtn" class="action-btn" style="flex:1;">
+          🌊 Run Water Flow
+        </button>
+        <button id="hotWaterBtn" class="action-btn" style="flex:1; background: linear-gradient(135deg, #ff9100, #ff6d00);">
+          🔥 Hot Water (95°C)
+        </button>
+      </div>
+
+      <!-- Live Fraunhofer Sound Meter -->
+      <div class="meter-box">
+        <div class="control-label">
+          <span>Acoustic Sound Level:</span>
+          <span style="color:var(--accent-green); font-weight:700;">Target &lt;15 dB(A)</span>
+        </div>
+        <div class="meter-val" id="soundMeterVal" style="color:var(--accent-green);">0.0 dB(A)</div>
+      </div>
+
+      <!-- 6 BAR Hydrostatic Test -->
+      <div class="meter-box">
+        <div class="control-label">
+          <span>6 BAR Hydrostatic Pressure:</span>
+          <span style="color:var(--accent-cyan); font-weight:700;">EN 1451</span>
+        </div>
+        <div class="meter-val" id="pressureVal" style="color:#0088ff;">0.0 BAR</div>
+      </div>
+
+      <button id="pressureTestBtn" class="action-btn success">
+        🔒 Pump Hydrostatic Pressure (6 BAR)
+      </button>
+
+      <div style="display:flex; gap:6px; margin-top:8px;">
+        <button id="exportBOMBtn" class="action-btn" style="flex:1; background:#29384e;">
+          📄 Export BOM
+        </button>
+        <button id="clearBtn" class="action-btn danger" style="flex:1;">
+          🗑 Reset
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Interactive Toast Notification -->
+  <div id="toastAlert" class="toast-alert"></div>
+
+  <!-- Modular Scripts -->
+  <script src="js/huliot-catalogue-data.js"></script>
+  <script src="js/three-fitting-factory.js"></script>
+  <script src="js/sound-voice-system.js"></script>
+  <script src="js/app-playground.js"></script>
+</body>
+</html>

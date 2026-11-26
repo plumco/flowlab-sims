@@ -77,6 +77,288 @@
   </div>
 
   <script>
+    // Always clear old service workers & ensure latest build loads immediately
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+        for (var registration of registrations) {
+          registration.unregister();
+        }
+      });
+      if ('caches' in window) {
+        caches.keys().then(function(names) {
+          for (var name of names) caches.delete(name);
+        });
+      }
+    }
+    // Real-Time Web Audio Acoustic Decibel Meter & Microphone Sensor
+    window.__huliotAcousticMic = {
+      audioCtx: null,
+      analyser: null,
+      stream: null,
+      dataArray: null,
+      isActive: false,
+      permissionState: "prompt",
+      errorMsg: "",
+      currentDb: 0.0,
+      minDb: 999.0,
+      maxDb: 0.0,
+      sumDb: 0.0,
+      sampleCount: 0,
+      avgDb: 0.0,
+      startTime: 0,
+      samples: [],
+      start: function() {
+        var self = this;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          self.errorMsg = "Browser does not support microphone audio capture.";
+          self.permissionState = "denied";
+          return Promise.resolve(false);
+        }
+        return navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        }).then(function(stream) {
+          self.stream = stream;
+          self.permissionState = "granted";
+          self.errorMsg = "";
+          self.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          var source = self.audioCtx.createMediaStreamSource(stream);
+          self.analyser = self.audioCtx.createAnalyser();
+          self.analyser.fftSize = 1024;
+          self.analyser.smoothingTimeConstant = 0.25;
+          source.connect(self.analyser);
+          self.dataArray = new Uint8Array(self.analyser.fftSize);
+          self.isActive = true;
+          self.minDb = 999.0;
+          self.maxDb = 0.0;
+          self.sumDb = 0.0;
+          self.sampleCount = 0;
+          self.startTime = Date.now();
+          self.samples = [];
+          self._loop();
+          return true;
+        }).catch(function(err) {
+          console.warn("Microphone access error:", err);
+          self.permissionState = "denied";
+          self.errorMsg = err.name === "NotAllowedError" || err.name === "PermissionDeniedError"
+            ? "Microphone access was denied. Please allow microphone permission in browser settings."
+            : err.message;
+          self.isActive = false;
+          return false;
+        });
+      },
+      stop: function() {
+        this.isActive = false;
+        if (this.stream) {
+          this.stream.getTracks().forEach(function(t) { t.stop(); });
+          this.stream = null;
+        }
+        if (this.audioCtx) {
+          this.audioCtx.close();
+          this.audioCtx = null;
+        }
+      },
+      _loop: function() {
+        if (!this.isActive || !this.analyser) return;
+        this.analyser.getByteTimeDomainData(this.dataArray);
+        var sumSq = 0;
+        for (var i = 0; i < this.dataArray.length; i++) {
+          var norm = (this.dataArray[i] - 128) / 128.0;
+          sumSq += norm * norm;
+        }
+        var rms = Math.sqrt(sumSq / this.dataArray.length);
+        var db = 0;
+        if (rms > 0.00005) {
+          var dbFs = 20 * Math.log10(rms);
+          db = Math.max(8.0, Math.min(95.0, dbFs + 92.0));
+        } else {
+          db = 10.0;
+        }
+        this.currentDb = Number(db.toFixed(1));
+        if (this.currentDb < this.minDb) this.minDb = this.currentDb;
+        if (this.currentDb > this.maxDb) this.maxDb = this.currentDb;
+        this.sumDb += this.currentDb;
+        this.sampleCount++;
+        this.avgDb = Number((this.sumDb / this.sampleCount).toFixed(1));
+        if (this.samples.length > 500) this.samples.shift();
+        this.samples.push(this.currentDb);
+        var self = this;
+        requestAnimationFrame(function() { self._loop(); });
+      },
+      getReading: function() {
+        var durationSec = this.startTime > 0 ? Math.floor((Date.now() - this.startTime) / 1000) : 0;
+        return JSON.stringify({
+          isActive: this.isActive,
+          permissionState: this.permissionState,
+          errorMsg: this.errorMsg,
+          currentDb: this.currentDb,
+          minDb: this.minDb === 999.0 ? 0.0 : this.minDb,
+          maxDb: this.maxDb,
+          avgDb: this.avgDb,
+          durationSec: durationSec,
+          sampleCount: this.sampleCount
+        });
+      }
+    };
+
+    // Realistic Web Audio Acoustic Synthesizer for Flow Testing Lab
+    window.__HuliotAcousticSynth = {
+      audioCtx: null,
+      activeSource: null,
+      gainNode: null,
+      masterGain: null,
+      isPlaying: false,
+      timerId: null,
+      userVolume: 0.8,
+      isMuted: false,
+
+      playAcousticPreview: function(soundDbA, volume, isMuted, isHighChalk) {
+        this.stopAcousticPreview();
+        var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return false;
+        try {
+          this.audioCtx = new AudioContextClass();
+        } catch(e) {
+          console.warn("AudioContext init error:", e);
+          return false;
+        }
+        if (this.audioCtx.state === 'suspended') {
+          this.audioCtx.resume();
+        }
+
+        if (volume !== undefined && volume !== null) this.userVolume = Number(volume);
+        if (isMuted !== undefined && isMuted !== null) this.isMuted = Boolean(isMuted);
+
+        var sampleRate = this.audioCtx.sampleRate || 44100;
+        var durationSec = 8.0; // Auto-stop after 8 seconds per lab specification
+        var bufferSize = Math.floor(sampleRate * durationSec);
+        var buffer = this.audioCtx.createBuffer(1, bufferSize, sampleRate);
+        var data = buffer.getChannelData(0);
+
+        // Pink noise generator for realistic turbulent fluid flow acoustics
+        var b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (var i = 0; i < bufferSize; i++) {
+          var white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.10;
+          b6 = white * 0.115926;
+        }
+
+        var noiseSource = this.audioCtx.createBufferSource();
+        noiseSource.buffer = buffer;
+
+        var filter1 = this.audioCtx.createBiquadFilter();
+        var filter2 = this.audioCtx.createBiquadFilter();
+        this.gainNode = this.audioCtx.createGain();
+        this.masterGain = this.audioCtx.createGain();
+
+        // Exact Specification Sound Profiles:
+        // <= 15 dB(A) (Balanced PP-MD): Very low volume, soft smooth low-frequency flow hum, like silent whisper. No vibration buzz.
+        // 16-25 dB(A) (Standard / PVC): Medium volume, clear water gurgling + light vibration.
+        // > 25 dB(A) (High Chalk 1.90 g/cm3 / Unbalanced): Loud volume, harsh gurgling + high vibration buzz + rattling.
+        var db = Number(soundDbA) || 12.8;
+        var baseGain = 0.05;
+
+        if (db <= 15.0 && !isHighChalk) {
+          filter1.type = 'lowpass';
+          filter1.frequency.value = 220; // Soft smooth low-frequency flow hum
+          filter1.Q.value = 0.5;
+
+          filter2.type = 'lowpass';
+          filter2.frequency.value = 380;
+          filter2.Q.value = 0.5;
+
+          baseGain = 0.045; // Very low volume whisper
+        } else if (db <= 25.0 && !isHighChalk) {
+          filter1.type = 'lowpass';
+          filter1.frequency.value = 620;
+          filter1.Q.value = 1.0;
+
+          filter2.type = 'peaking';
+          filter2.frequency.value = 480;
+          filter2.gain.value = 4.0;
+
+          baseGain = 0.18; // Medium volume
+        } else {
+          filter1.type = 'lowpass';
+          filter1.frequency.value = 1800; // Harsh gurgling
+          filter1.Q.value = 2.4;
+
+          filter2.type = 'peaking';
+          filter2.frequency.value = 820; // High vibration buzz & rattling of chalk
+          filter2.Q.value = 4.2;
+          filter2.gain.value = 15.0;
+
+          baseGain = 0.44; // Loud volume
+        }
+
+        var effVolume = this.isMuted ? 0.0 : this.userVolume;
+        this.masterGain.gain.value = effVolume;
+
+        noiseSource.connect(filter1);
+        filter1.connect(filter2);
+        filter2.connect(this.gainNode);
+        this.gainNode.connect(this.masterGain);
+        this.masterGain.connect(this.audioCtx.destination);
+
+        var now = this.audioCtx.currentTime;
+        this.gainNode.gain.setValueAtTime(0.001, now);
+        this.gainNode.gain.exponentialRampToValueAtTime(Math.max(0.008, baseGain), now + 0.3);
+        this.gainNode.gain.setValueAtTime(Math.max(0.008, baseGain), now + 7.4);
+        this.gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 8.0);
+
+        noiseSource.start(0);
+        this.activeSource = noiseSource;
+        this.isPlaying = true;
+
+        var self = this;
+        this.timerId = setTimeout(function() {
+          self.stopAcousticPreview();
+        }, 8100);
+        return true;
+      },
+
+      setVolume: function(vol) {
+        this.userVolume = Math.max(0.0, Math.min(1.0, Number(vol)));
+        if (this.masterGain && this.audioCtx) {
+          var target = this.isMuted ? 0.0 : this.userVolume;
+          this.masterGain.gain.setValueAtTime(target, this.audioCtx.currentTime);
+        }
+      },
+
+      setMute: function(muted) {
+        this.isMuted = Boolean(muted);
+        if (this.masterGain && this.audioCtx) {
+          var target = this.isMuted ? 0.0 : this.userVolume;
+          this.masterGain.gain.setValueAtTime(target, this.audioCtx.currentTime);
+        }
+      },
+
+      stopAcousticPreview: function() {
+        if (this.timerId) {
+          clearTimeout(this.timerId);
+          this.timerId = null;
+        }
+        if (this.activeSource) {
+          try { this.activeSource.stop(); } catch(e) {}
+          this.activeSource = null;
+        }
+        if (this.audioCtx) {
+          try { this.audioCtx.close(); } catch(e) {}
+          this.audioCtx = null;
+        }
+        this.isPlaying = false;
+      },
+
+      getIsPlaying: function() {
+        return this.isPlaying;
+      }
+    };
+
     window.__HULIOT_PARAMS__ = null;
     window.__huliotDispatchParams = function(data) {
       window.__HULIOT_PARAMS__ = data;
